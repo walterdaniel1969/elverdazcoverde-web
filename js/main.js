@@ -3,7 +3,7 @@
 
   /* Ticker */
   var items = ["Poda en altura", "Tala controlada", "Extracción de árboles", "Poda de palmeras",
-    "Desmalezado", "Limpieza de terrenos", "Descenso controlado", "Servicios forestales"];
+    "Desmalezado", "Nivelación de terrenos", "Sin límite de altura", "Descenso controlado", "Servicios forestales"];
   var track = document.getElementById("ticker");
   var html = items.map(function (t) { return "<span>" + t + " ✦</span>"; }).join("");
   track.innerHTML = html + html;
@@ -14,8 +14,8 @@
     { ico: "🪢", t: "Tala controlada", d: "Descenso controlado de ramas y troncos en espacios reducidos, protegiendo piletas, techos y cercos." },
     { ico: "🪓", t: "Extracción de árboles", d: "Retiro completo de árboles peligrosos o secos, con maniobras planificadas y mínimo impacto en el terreno." },
     { ico: "🌴", t: "Poda de palmeras", d: "Poda profesional, mantenimiento y limpieza de palmeras para que lleguen prolijas y seguras al verano." },
-    { ico: "🌿", t: "Desmalezado", d: "Limpieza de malezas y vegetación crecida en lotes, campos y terrenos." },
-    { ico: "🧹", t: "Limpieza de terrenos", d: "Puesta a punto completa del terreno: poda, retiro de ramas y orden general." }
+    { ico: "🌿", t: "Desmalezado", d: "Limpieza de malezas y vegetación crecida en lotes, campos y terrenos, con equipo propio." },
+    { ico: "⛳", t: "Nivelación de terrenos", d: "Nivelación, limpieza de terrenos y colocación de césped para dejar tu parque listo para disfrutar." }
   ];
   document.getElementById("gridServicios").innerHTML = servicios.map(function (s) {
     var msg = encodeURIComponent("Hola, quiero un presupuesto por " + s.t.toLowerCase());
