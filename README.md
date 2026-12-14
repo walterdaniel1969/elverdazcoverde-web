@@ -27,3 +27,9 @@ Abrí `index.html` en un navegador actualizado. No hace falta instalar ni compil
 - Fotos y videos de trabajos en alta calidad
 - Instagram oficial y zona de cobertura
 - Dominio propio
+
+## Panel para el dueño
+
+En `/admin/` el propietario puede subir fotos de trabajos desde el celular y borrar las que ya no quiera, sin tocar código. La primera vez crea una llave gratuita de GitHub (el panel explica los pasos) y queda guardada en su celular. Las fotos se achican solas y la galería se actualiza desde `galeria.json`.
+
+Al vender/transferir el sitio: transferir el repositorio a la cuenta del dueño y cambiar `DUENO`/`REPO` al principio del script en `admin/index.html`.

@@ -50,8 +50,22 @@
     window.open("https://wa.me/" + WA + "?text=" + encodeURIComponent(lineas.join("\n")), "_blank");
   });
 
+  /* Galería (se carga desde galeria.json, editable desde el panel /admin) */
+  var galeriaEl = document.getElementById("galeria");
+  function renderGaleria(items) {
+    galeriaEl.innerHTML = items.map(function (f) {
+      return '<figure class="reveal"><img src="' + f.src + '" alt="' + f.titulo +
+        '" loading="lazy"><figcaption>' + f.titulo + "</figcaption></figure>";
+    }).join("");
+  }
+  var galeriaLista = fetch("galeria.json?v=" + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(renderGaleria)
+    .catch(function () { galeriaEl.innerHTML = ""; });
+
   /* Animaciones */
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  galeriaLista.then(function () {
   if (!reduce && window.gsap) {
     if (window.Lenis) {
       var lenis = new Lenis({ duration: 1.15 });
@@ -74,4 +88,5 @@
       });
     });
   }
+  });
 })();

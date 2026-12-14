@@ -1,0 +1,50 @@
+[
+ {
+  "src": "assets/antes.jpg",
+  "titulo": "Antes"
+ },
+ {
+  "src": "assets/despues.jpg",
+  "titulo": "Después"
+ },
+ {
+  "src": "assets/jardin_flores.jpg",
+  "titulo": "Jardinería y plantación"
+ },
+ {
+  "src": "assets/altura_extrema.jpg",
+  "titulo": "Sin límite de altura"
+ },
+ {
+  "src": "assets/equipo_humano.jpg",
+  "titulo": "Nuestro equipo"
+ },
+ {
+  "src": "assets/motosierra.jpg",
+  "titulo": "Tala seccionada"
+ },
+ {
+  "src": "assets/tala_pino.jpg",
+  "titulo": "Tala controlada"
+ },
+ {
+  "src": "assets/extraccion.jpg",
+  "titulo": "Extracción de árboles"
+ },
+ {
+  "src": "assets/desmalezado.jpg",
+  "titulo": "Desmalezado"
+ },
+ {
+  "src": "assets/equipo.jpg",
+  "titulo": "Equipamiento profesional"
+ },
+ {
+  "src": "assets/cesped_panes.jpg",
+  "titulo": "Nivelación y césped"
+ },
+ {
+  "src": "assets/cuerda.jpg",
+  "titulo": "Descenso controlado"
+ }
+]
