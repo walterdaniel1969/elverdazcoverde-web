@@ -38,25 +38,18 @@ small{opacity:.75}
 <h1>Panel <span>ELVERDAZCOVERDE</span></h1>
 <p class="sub">Subí fotos de tus trabajos y aparecen solas en la página web.</p>
 
-<section class="card" id="pasoToken">
-  <h2>1. Tu llave de acceso (solo la primera vez)</h2>
-  <p>Para publicar necesitás una llave gratuita de GitHub. Se crea una sola vez y queda guardada en este celular.</p>
-  <ol>
-    <li>Entrá a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> e iniciá sesión.</li>
-    <li>En <strong>Token name</strong> escribí: <em>Panel web</em>.</li>
-    <li>En <strong>Expiration</strong> elegí el plazo más largo.</li>
-    <li>En <strong>Repository access</strong> elegí <em>Only select repositories</em> y marcá el repositorio de la web.</li>
-    <li>En <strong>Permissions → Repository permissions → Contents</strong> elegí <em>Read and write</em>.</li>
-    <li>Tocá <strong>Generate token</strong>, copialo y pegalo acá abajo.</li>
-  </ol>
-  <label>Tu llave
-    <input type="password" id="token" placeholder="github_pat_..." autocomplete="off">
+<section class="card" id="pasoClave">
+  <h2>Ingresá con tu clave</h2>
+  <p>Es la clave que te dio Walter. Queda guardada en este celular.</p>
+  <label>Tu clave
+    <input type="password" id="clave" placeholder="Escribí tu clave" autocomplete="current-password">
   </label>
-  <button class="btn" id="guardarToken">Guardar llave</button>
+  <button class="btn" id="guardarClave">Entrar al panel</button>
+  <p id="estadoClave"></p>
 </section>
 
 <section class="card oculto" id="pasoSubir">
-  <h2>2. Subir una foto nueva</h2>
+  <h2>Subir una foto nueva</h2>
   <img class="preview" id="preview" alt="Foto elegida">
   <label>Elegí la foto
     <input type="file" id="foto" accept="image/*">
@@ -74,42 +67,45 @@ small{opacity:.75}
   <div class="grid" id="grid"></div>
   <p><small>Tocá la ✕ roja para sacar una foto de la web.</small></p>
   <br>
-  <button class="btn btn-sec" id="olvidar">Borrar mi llave de este celular</button>
+  <button class="btn btn-sec" id="olvidar">Salir de este celular</button>
 </section>
 
 <script>
-/* Configuración del sitio (al vender/transferir, cambiar dueño y repositorio) */
-var DUENO = "walterdaniel1969";
-var REPO = "elverdazcoverde-web";
-var RAMA = "main";
-var API = "https://api.github.com/repos/" + DUENO + "/" + REPO + "/contents/";
+/* Puente en Cloudflare: completar con la dirección del Worker al desplegar */
+var PUENTE = "https://panel-elverdazcoverde.pages.dev";
 
 var $ = function (id) { return document.getElementById(id); };
 var estado = $("estado");
-
-function token() { return localStorage.getItem("panel_token") || ""; }
-function cabeceras() {
-  return { "Authorization": "Bearer " + token(), "Accept": "application/vnd.github+json" };
-}
+function clave() { return localStorage.getItem("panel_clave") || ""; }
+function cabeceras() { return { "Content-Type": "application/json", "X-Clave-Panel": clave() }; }
 function mostrar(html, clase) { estado.innerHTML = html; estado.className = clase || ""; }
 
 function refrescar() {
-  var hay = !!token();
-  $("pasoToken").classList.toggle("oculto", hay);
+  var hay = !!clave();
+  $("pasoClave").classList.toggle("oculto", hay);
   $("pasoSubir").classList.toggle("oculto", !hay);
   $("pasoGaleria").classList.toggle("oculto", !hay);
   if (hay) cargarGaleria();
 }
-
-$("guardarToken").onclick = function () {
-  var t = $("token").value.trim();
-  if (!t) { alert("Pegá primero tu llave."); return; }
-  localStorage.setItem("panel_token", t);
-  refrescar();
+$("guardarClave").onclick = function () {
+  var c = $("clave").value.trim();
+  if (!c) { alert("Escribí tu clave."); return; }
+  localStorage.setItem("panel_clave", c);
+  fetch(PUENTE + "/galeria", { headers: cabeceras() })
+    .then(function (r) {
+      if (r.status === 401) throw new Error("Clave incorrecta. Revisala e intentá de nuevo.");
+      if (!r.ok) throw new Error("No se pudo entrar (" + r.status + ").");
+      refrescar();
+    })
+    .catch(function (e) {
+      localStorage.removeItem("panel_clave");
+      $("estadoClave").textContent = e.message;
+      $("estadoClave").className = "err";
+    });
 };
 $("olvidar").onclick = function () {
-  if (confirm("¿Borrar tu llave de este celular?")) {
-    localStorage.removeItem("panel_token");
+  if (confirm("¿Salir del panel en este celular?")) {
+    localStorage.removeItem("panel_clave");
     refrescar();
   }
 };
@@ -122,8 +118,6 @@ $("foto").onchange = function (e) {
     $("preview").style.display = "block";
   }
 };
-
-/* Achica la foto en el celular antes de subirla */
 function achicar(archivo) {
   return new Promise(function (resolve, reject) {
     var img = new Image();
@@ -140,87 +134,52 @@ function achicar(archivo) {
     img.src = URL.createObjectURL(archivo);
   });
 }
-
-function subirArchivo(ruta, base64, mensaje, sha) {
-  var cuerpo = { message: mensaje, content: base64, branch: RAMA };
-  if (sha) cuerpo.sha = sha;
-  return fetch(API + ruta, {
-    method: "PUT",
-    headers: cabeceras(),
-    body: JSON.stringify(cuerpo)
-  }).then(function (r) {
-    if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || r.status); });
-    return r.json();
-  });
-}
-
-function leerGaleria() {
-  return fetch(API + "galeria.json?ref=" + RAMA + "&t=" + Date.now(), { headers: cabeceras() })
-    .then(function (r) {
-      if (!r.ok) throw new Error("No se pudo leer la galería (" + r.status + ")");
-      return r.json();
-    })
-    .then(function (d) {
-      return { sha: d.sha, items: JSON.parse(decodeURIComponent(escape(atob(d.content.replace(/\n/g, ""))))) };
-    });
-}
-
-function guardarGaleria(items, sha, mensaje) {
-  var texto = JSON.stringify(items, null, 1);
-  var base64 = btoa(unescape(encodeURIComponent(texto)));
-  return subirArchivo("galeria.json", base64, mensaje, sha);
-}
-
 $("publicar").onclick = function () {
   var titulo = $("titulo").value.trim();
   if (!fotoElegida) { mostrar("Elegí primero una foto.", "err"); return; }
   if (!titulo) { mostrar("Escribí un título para la foto.", "err"); return; }
   $("publicar").disabled = true;
   mostrar("Subiendo la foto…");
-  var nombre = "assets/foto_" + Date.now() + ".jpg";
   achicar(fotoElegida)
-    .then(function (base64) { return subirArchivo(nombre, base64, "Foto nueva: " + titulo); })
-    .then(function () { mostrar("Foto subida. Actualizando la galería…"); return leerGaleria(); })
-    .then(function (g) {
-      g.items.unshift({ src: nombre, titulo: titulo });
-      return guardarGaleria(g.items, g.sha, "Galería: " + titulo);
+    .then(function (base64) {
+      return fetch(PUENTE + "/publicar", {
+        method: "POST", headers: cabeceras(),
+        body: JSON.stringify({ titulo: titulo, foto_base64: base64 })
+      });
     })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
     .then(function () {
       mostrar("¡Listo! Tu foto ya está en la web (puede tardar un minuto en verse).", "ok");
       $("titulo").value = ""; $("foto").value = "";
       $("preview").style.display = "none"; fotoElegida = null;
       cargarGaleria();
     })
-    .catch(function (e) {
-      mostrar("No se pudo publicar: " + e.message + ". Revisá tu llave e intentá de nuevo.", "err");
-    })
+    .catch(function (e) { mostrar("No se pudo publicar: " + e.message, "err"); })
     .finally(function () { $("publicar").disabled = false; });
 };
-
 function cargarGaleria() {
-  leerGaleria().then(function (g) {
-    $("grid").innerHTML = g.items.map(function (f, i) {
-      return '<figure><img src="../' + f.src + '" alt="' + f.titulo + '">' +
-        "<figcaption>" + f.titulo + "</figcaption>" +
-        '<button data-i="' + i + '" title="Sacar de la web">✕</button></figure>';
-    }).join("");
-    $("grid").querySelectorAll("button").forEach(function (b) {
-      b.onclick = function () { borrarFoto(parseInt(b.dataset.i, 10)); };
+  fetch(PUENTE + "/galeria", { headers: cabeceras() })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || r.status); return d; }); })
+    .then(function (d) {
+      $("grid").innerHTML = d.items.map(function (f, i) {
+        return '<figure><img src="../' + f.src + '" alt="' + f.titulo + '">' +
+          "<figcaption>" + f.titulo + "</figcaption>" +
+          '<button data-i="' + i + '" title="Sacar de la web">✕</button></figure>';
+      }).join("");
+      $("grid").querySelectorAll("button").forEach(function (b) {
+        b.onclick = function () { borrarFoto(parseInt(b.dataset.i, 10)); };
+      });
+    })
+    .catch(function (e) {
+      $("grid").innerHTML = "<p class='err'>No se pudo cargar la galería: " + e.message + "</p>";
     });
-  }).catch(function (e) {
-    $("grid").innerHTML = "<p class='err'>No se pudo cargar la galería: " + e.message + "</p>";
-  });
 }
-
 function borrarFoto(i) {
-  leerGaleria().then(function (g) {
-    var f = g.items[i];
-    if (!confirm('¿Sacar "' + f.titulo + '" de la web?')) return;
-    g.items.splice(i, 1);
-    return guardarGaleria(g.items, g.sha, "Galería: sacar " + f.titulo).then(cargarGaleria);
-  }).catch(function (e) { alert("No se pudo borrar: " + e.message); });
+  if (!confirm("¿Sacar esta foto de la web?")) return;
+  fetch(PUENTE + "/borrar", {
+    method: "POST", headers: cabeceras(), body: JSON.stringify({ indice: i })
+  }).then(cargarGaleria).catch(function (e) { alert("No se pudo borrar: " + e.message); });
 }
-
 refrescar();
 </script>
 </body>
